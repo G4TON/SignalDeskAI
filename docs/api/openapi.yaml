@@ -1,0 +1,2858 @@
+openapi: 3.1.0
+info:
+  title: SignalDesk AI
+  description: SignalDesk AI backend API for Indian equity research, claim verification,
+    multi-agent debate, deterministic forecasting, stock scanning, signals, and paper
+    trading.
+  version: 0.1.0
+  x-owner: Backend Engineering — Coordinate contract changes with Aryan (Frontend)
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Logout
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Me
+      operationId: me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPublic'
+      security:
+      - HTTPBearer: []
+  /api/v1/instruments:
+    get:
+      tags:
+      - Market Data
+      summary: List Instruments
+      operationId: list_instruments_api_v1_instruments_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/InstrumentOut'
+                type: array
+                title: Response List Instruments Api V1 Instruments Get
+  /api/v1/instruments/{instrument_id}/market-data:
+    get:
+      tags:
+      - Market Data
+      summary: Get Market Data
+      operationId: get_market_data_api_v1_instruments__instrument_id__market_data_get
+      parameters:
+      - name: instrument_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Instrument Id
+      - name: use_fallback_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Use Fallback Only
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketDataRecordOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/scans:
+    post:
+      tags:
+      - Stock Scanner
+      summary: Start Scan
+      operationId: start_scan_api_v1_scans_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanStartRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResultOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Stock Scanner
+      summary: List Scans
+      operationId: list_scans_api_v1_scans_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScanResultOut'
+                title: Response List Scans Api V1 Scans Get
+  /api/v1/scans/{scan_id}:
+    get:
+      tags:
+      - Stock Scanner
+      summary: Get Scan
+      operationId: get_scan_api_v1_scans__scan_id__get
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Scan Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResultOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/scans/{scan_id}/coverage:
+    get:
+      tags:
+      - Stock Scanner
+      summary: Get Scan Coverage
+      operationId: get_scan_coverage_api_v1_scans__scan_id__coverage_get
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Scan Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanCoverageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/signals:
+    get:
+      tags:
+      - Signals & Forecasts
+      summary: List Signals
+      operationId: list_signals_api_v1_signals_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_scope
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RunScope'
+          - type: 'null'
+          title: Run Scope
+      - name: instrument_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Instrument Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SignalOut'
+                title: Response List Signals Api V1 Signals Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/signals/{signal_id}:
+    get:
+      tags:
+      - Signals & Forecasts
+      summary: Get Signal
+      operationId: get_signal_api_v1_signals__signal_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: signal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Signal Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/signals/{signal_id}/transition:
+    post:
+      tags:
+      - Signals & Forecasts
+      summary: Transition Signal
+      operationId: transition_signal_api_v1_signals__signal_id__transition_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: signal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Signal Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignalTransitionRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{forecast_id}:
+    get:
+      tags:
+      - Signals & Forecasts
+      summary: Get Forecast
+      operationId: get_forecast_api_v1_forecasts__forecast_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: forecast_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Forecast Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{instrument_id}/rerun:
+    post:
+      tags:
+      - Signals & Forecasts
+      summary: Rerun Analysis
+      operationId: rerun_analysis_api_v1_forecasts__instrument_id__rerun_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: instrument_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Instrument Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForecastRerunRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/submit:
+    post:
+      tags:
+      - Research & Evidence
+      summary: Submit Claims
+      operationId: submit_claims_api_v1_claims_submit_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimSubmitRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimSubmissionResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/claims:
+    get:
+      tags:
+      - Research & Evidence
+      summary: List Claims
+      operationId: list_claims_api_v1_claims_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: instrument_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Instrument Id
+      - name: factual_status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/FactualStatus'
+          - type: 'null'
+          title: Factual Status
+      - name: fake_dispute_status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/FakeDisputeStatus'
+          - type: 'null'
+          title: Fake Dispute Status
+      - name: security_status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/SecurityStatus'
+          - type: 'null'
+          title: Security Status
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClaimOut'
+                title: Response List Claims Api V1 Claims Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/{claim_id}:
+    get:
+      tags:
+      - Research & Evidence
+      summary: Get Claim
+      operationId: get_claim_api_v1_claims__claim_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/{claim_id}/verify:
+    post:
+      tags:
+      - Research & Evidence
+      summary: Verify Claim
+      operationId: verify_claim_api_v1_claims__claim_id__verify_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimVerifyRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/{claim_id}/recheck:
+    post:
+      tags:
+      - Research & Evidence
+      summary: Recheck Claim
+      operationId: recheck_claim_api_v1_claims__claim_id__recheck_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/{claim_id}/decision:
+    post:
+      tags:
+      - Research & Evidence
+      summary: Decide On Claim
+      operationId: decide_on_claim_api_v1_claims__claim_id__decision_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDecisionRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDecisionResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/{claim_id}/confirm-prepare:
+    post:
+      tags:
+      - Research & Evidence
+      summary: Confirm Prepare
+      operationId: confirm_prepare_api_v1_claims__claim_id__confirm_prepare_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmPrepareResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/claims/{claim_id}/confirm-complete:
+    post:
+      tags:
+      - Research & Evidence
+      summary: Confirm Complete
+      operationId: confirm_complete_api_v1_claims__claim_id__confirm_complete_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmCompleteRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmCompleteResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/evidence/{instrument_id}:
+    get:
+      tags:
+      - Research & Evidence
+      summary: Get Evidence Overview
+      operationId: get_evidence_overview_api_v1_evidence__instrument_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: instrument_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Instrument Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceOverviewResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/scenarios:
+    get:
+      tags:
+      - Scenarios
+      summary: List Scenarios
+      operationId: list_scenarios_api_v1_scenarios_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ScenarioOut'
+                type: array
+                title: Response List Scenarios Api V1 Scenarios Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Scenarios
+      summary: Create Scenario
+      operationId: create_scenario_api_v1_scenarios_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/scenarios/{scenario_id}:
+    get:
+      tags:
+      - Scenarios
+      summary: Get Scenario
+      operationId: get_scenario_api_v1_scenarios__scenario_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: scenario_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Scenario Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/scenarios/{scenario_id}/shocks:
+    post:
+      tags:
+      - Scenarios
+      summary: Add Market Shock
+      operationId: add_market_shock_api_v1_scenarios__scenario_id__shocks_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: scenario_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Scenario Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketShockRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/scenarios/{scenario_id}/withdraw-assumption:
+    post:
+      tags:
+      - Scenarios
+      summary: Withdraw Assumption
+      operationId: withdraw_assumption_api_v1_scenarios__scenario_id__withdraw_assumption_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: scenario_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Scenario Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioWithdrawRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/portfolios:
+    get:
+      tags:
+      - Paper Trading
+      summary: List Portfolios
+      operationId: list_portfolios_api_v1_portfolios_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PaperPortfolioOut'
+                type: array
+                title: Response List Portfolios Api V1 Portfolios Get
+      security:
+      - HTTPBearer: []
+  /api/v1/portfolios/trades:
+    post:
+      tags:
+      - Paper Trading
+      summary: Submit Paper Trade
+      operationId: submit_paper_trade_api_v1_portfolios_trades_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaperTradeRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperTradeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/portfolios/{portfolio_id}/trades:
+    get:
+      tags:
+      - Paper Trading
+      summary: List Portfolio Trades
+      operationId: list_portfolio_trades_api_v1_portfolios__portfolio_id__trades_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: portfolio_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Portfolio Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaperTradeOut'
+                title: Response List Portfolio Trades Api V1 Portfolios  Portfolio
+                  Id  Trades Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/health:
+    get:
+      tags:
+      - Operations & Audit
+      summary: Health
+      operationId: health_api_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/v1/reliability:
+    get:
+      tags:
+      - Operations & Audit
+      summary: Get Reliability
+      operationId: get_reliability_api_v1_reliability_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelReliabilityResponse'
+  /api/v1/reliability/evaluate:
+    post:
+      tags:
+      - Operations & Audit
+      summary: Evaluate Outcome
+      operationId: evaluate_outcome_api_v1_reliability_evaluate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeEvaluationRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelReliabilityResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/audit:
+    get:
+      tags:
+      - Operations & Audit
+      summary: Get Audit History
+      operationId: get_audit_history_api_v1_audit_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditHistoryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AgentArgumentOut:
+      properties:
+        message_id:
+          type: string
+          title: Message Id
+        agent_identity:
+          type: string
+          title: Agent Identity
+        authorized_role:
+          $ref: '#/components/schemas/AgentRole'
+        timestamp_utc:
+          type: string
+          format: date-time
+          title: Timestamp Utc
+        schema_version:
+          type: string
+          title: Schema Version
+        evidence_ids:
+          items:
+            type: string
+          type: array
+          title: Evidence Ids
+        summary:
+          type: string
+          title: Summary
+        key_points:
+          items:
+            type: string
+          type: array
+          title: Key Points
+        risk_flags:
+          items:
+            type: string
+          type: array
+          title: Risk Flags
+      type: object
+      required:
+      - message_id
+      - agent_identity
+      - authorized_role
+      - timestamp_utc
+      - schema_version
+      - evidence_ids
+      - summary
+      - key_points
+      title: AgentArgumentOut
+    AgentRole:
+      type: string
+      enum:
+      - BULL
+      - BEAR
+      - JUDGE
+      - RISK
+      title: AgentRole
+    AuditEntryOut:
+      properties:
+        audit_id:
+          type: string
+          title: Audit Id
+        sequence_no:
+          type: integer
+          title: Sequence No
+        actor_user_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor User Id
+        action:
+          type: string
+          title: Action
+        resource_type:
+          type: string
+          title: Resource Type
+        resource_id:
+          type: string
+          title: Resource Id
+        run_scope:
+          type: string
+          title: Run Scope
+        payload_summary:
+          additionalProperties: true
+          type: object
+          title: Payload Summary
+        prev_hash:
+          type: string
+          title: Prev Hash
+        entry_hash:
+          type: string
+          title: Entry Hash
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - audit_id
+      - sequence_no
+      - actor_user_id
+      - action
+      - resource_type
+      - resource_id
+      - run_scope
+      - payload_summary
+      - prev_hash
+      - entry_hash
+      - created_at
+      title: AuditEntryOut
+    AuditHistoryResponse:
+      properties:
+        chain_valid:
+          type: boolean
+          title: Chain Valid
+        total_entries:
+          type: integer
+          title: Total Entries
+        entries:
+          items:
+            $ref: '#/components/schemas/AuditEntryOut'
+          type: array
+          title: Entries
+      type: object
+      required:
+      - chain_valid
+      - total_entries
+      - entries
+      title: AuditHistoryResponse
+    AuthTokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_in_seconds:
+          type: integer
+          title: Expires In Seconds
+        user:
+          $ref: '#/components/schemas/UserPublic'
+      type: object
+      required:
+      - access_token
+      - expires_in_seconds
+      - user
+      title: AuthTokenResponse
+    ClaimEvidenceOut:
+      properties:
+        evidence_id:
+          type: string
+          title: Evidence Id
+        source_id:
+          type: string
+          title: Source Id
+        source_version_id:
+          type: string
+          title: Source Version Id
+        source_url:
+          type: string
+          title: Source Url
+        publisher_identity:
+          type: string
+          title: Publisher Identity
+        is_independent_source:
+          type: boolean
+          title: Is Independent Source
+        syndicated_from_source_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Syndicated From Source Id
+        stance:
+          type: string
+          title: Stance
+        exact_passage:
+          type: string
+          title: Exact Passage
+        published_at:
+          type: string
+          format: date-time
+          title: Published At
+        fetched_at:
+          type: string
+          format: date-time
+          title: Fetched At
+      type: object
+      required:
+      - evidence_id
+      - source_id
+      - source_version_id
+      - source_url
+      - publisher_identity
+      - is_independent_source
+      - stance
+      - exact_passage
+      - published_at
+      - fetched_at
+      title: ClaimEvidenceOut
+    ClaimOut:
+      properties:
+        claim_id:
+          type: string
+          title: Claim Id
+        instrument_id:
+          type: string
+          title: Instrument Id
+        user_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Id
+        claim_text:
+          type: string
+          title: Claim Text
+        factual_status:
+          $ref: '#/components/schemas/FactualStatus'
+        fake_dispute_status:
+          $ref: '#/components/schemas/FakeDisputeStatus'
+        security_status:
+          $ref: '#/components/schemas/SecurityStatus'
+        evidence_confidence:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Evidence Confidence
+        user_confidence:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: User Confidence
+        version:
+          type: integer
+          title: Version
+        independent_source_count:
+          type: integer
+          title: Independent Source Count
+        total_source_count:
+          type: integer
+          title: Total Source Count
+        contradiction_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Contradiction Reason
+        security_notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Security Notes
+        event_time:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Event Time
+        published_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Published At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        fetched_at:
+          type: string
+          format: date-time
+          title: Fetched At
+        evidences:
+          items:
+            $ref: '#/components/schemas/ClaimEvidenceOut'
+          type: array
+          title: Evidences
+      type: object
+      required:
+      - claim_id
+      - instrument_id
+      - user_id
+      - claim_text
+      - factual_status
+      - fake_dispute_status
+      - security_status
+      - evidence_confidence
+      - version
+      - independent_source_count
+      - total_source_count
+      - updated_at
+      - fetched_at
+      title: ClaimOut
+    ClaimSubmissionResponse:
+      properties:
+        confidentiality_warning:
+          type: string
+          title: Confidentiality Warning
+        claims:
+          items:
+            $ref: '#/components/schemas/ClaimOut'
+          type: array
+          title: Claims
+        quarantined_count:
+          type: integer
+          title: Quarantined Count
+      type: object
+      required:
+      - confidentiality_warning
+      - claims
+      - quarantined_count
+      title: ClaimSubmissionResponse
+    ClaimSubmitRequest:
+      properties:
+        instrument_id:
+          type: string
+          title: Instrument Id
+        source_url:
+          anyOf:
+          - type: string
+            maxLength: 2048
+          - type: 'null'
+          title: Source Url
+        publisher_name:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Publisher Name
+        title:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Title
+        content:
+          type: string
+          maxLength: 50000
+          minLength: 5
+          title: Content
+        published_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Published At
+        acknowledge_no_confidential_info:
+          type: boolean
+          title: Acknowledge No Confidential Info
+          description: User confirms submission does not contain confidential or unauthorized
+            insider info.
+          default: false
+      type: object
+      required:
+      - instrument_id
+      - content
+      title: ClaimSubmitRequest
+    ClaimVerifyRequest:
+      properties:
+        source_url:
+          anyOf:
+          - type: string
+            maxLength: 2048
+          - type: 'null'
+          title: Source Url
+        publisher_name:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Publisher Name
+        evidence_passage:
+          type: string
+          maxLength: 10000
+          minLength: 5
+          title: Evidence Passage
+        stance:
+          type: string
+          pattern: ^(SUPPORTS|CONTRADICTS|OFFICIAL_DENIAL|DISPUTED)$
+          title: Stance
+        conclusive_falsity_proven:
+          type: boolean
+          title: Conclusive Falsity Proven
+          default: false
+      type: object
+      required:
+      - evidence_passage
+      - stance
+      title: ClaimVerifyRequest
+    ConfirmCompleteRequest:
+      properties:
+        challenge_token:
+          type: string
+          maxLength: 256
+          minLength: 16
+          title: Challenge Token
+        evidence_version:
+          type: integer
+          minimum: 1.0
+          title: Evidence Version
+        proceed_hypothetically:
+          type: boolean
+          title: Proceed Hypothetically
+        explicit_acknowledgement:
+          type: boolean
+          title: Explicit Acknowledgement
+        user_confidence:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: User Confidence
+          default: 0.5
+      type: object
+      required:
+      - challenge_token
+      - evidence_version
+      - proceed_hypothetically
+      - explicit_acknowledgement
+      title: ConfirmCompleteRequest
+    ConfirmCompleteResponse:
+      properties:
+        decision_id:
+          type: string
+          title: Decision Id
+        claim_id:
+          type: string
+          title: Claim Id
+        proceed_hypothetically:
+          type: boolean
+          title: Proceed Hypothetically
+        recorded_at:
+          type: string
+          format: date-time
+          title: Recorded At
+        evidence_version:
+          type: integer
+          title: Evidence Version
+        baseline_unaffected:
+          type: boolean
+          title: Baseline Unaffected
+          default: true
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - decision_id
+      - claim_id
+      - proceed_hypothetically
+      - recorded_at
+      - evidence_version
+      - message
+      title: ConfirmCompleteResponse
+    ConfirmPrepareResponse:
+      properties:
+        claim_id:
+          type: string
+          title: Claim Id
+        original_claim_text:
+          type: string
+          title: Original Claim Text
+        factual_status:
+          $ref: '#/components/schemas/FactualStatus'
+        fake_dispute_status:
+          $ref: '#/components/schemas/FakeDisputeStatus'
+        contradiction_or_falsity_reason:
+          type: string
+          title: Contradiction Or Falsity Reason
+        evidence_version:
+          type: integer
+          title: Evidence Version
+        original_evidence:
+          items:
+            $ref: '#/components/schemas/ClaimEvidenceOut'
+          type: array
+          title: Original Evidence
+        challenge_token:
+          type: string
+          title: Challenge Token
+        challenge_expires_at:
+          type: string
+          format: date-time
+          title: Challenge Expires At
+        available_actions:
+          items:
+            type: string
+          type: array
+          title: Available Actions
+        disclaimer:
+          type: string
+          title: Disclaimer
+      type: object
+      required:
+      - claim_id
+      - original_claim_text
+      - factual_status
+      - fake_dispute_status
+      - contradiction_or_falsity_reason
+      - evidence_version
+      - original_evidence
+      - challenge_token
+      - challenge_expires_at
+      - available_actions
+      - disclaimer
+      title: ConfirmPrepareResponse
+    EvidenceOverviewResponse:
+      properties:
+        instrument_id:
+          type: string
+          title: Instrument Id
+        claims:
+          items:
+            $ref: '#/components/schemas/ClaimOut'
+          type: array
+          title: Claims
+        independent_sources_count:
+          type: integer
+          title: Independent Sources Count
+        syndicated_copies_count:
+          type: integer
+          title: Syndicated Copies Count
+        retrieved_at:
+          type: string
+          format: date-time
+          title: Retrieved At
+      type: object
+      required:
+      - instrument_id
+      - claims
+      - independent_sources_count
+      - syndicated_copies_count
+      - retrieved_at
+      title: EvidenceOverviewResponse
+    FactualStatus:
+      type: string
+      enum:
+      - VERIFIED
+      - CONTRADICTED
+      - UNVERIFIED
+      - USER_CONFIRMED
+      title: FactualStatus
+    FakeDisputeStatus:
+      type: string
+      enum:
+      - CONFIRMED_FALSE
+      - OFFICIALLY_DENIED
+      - DISPUTED
+      - NONE
+      title: FakeDisputeStatus
+    ForecastOut:
+      properties:
+        forecast_id:
+          type: string
+          title: Forecast Id
+        run_scope:
+          $ref: '#/components/schemas/RunScope'
+        baseline_forecast_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Baseline Forecast Id
+        scenario_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Scenario Id
+        instrument_id:
+          type: string
+          title: Instrument Id
+        ticker:
+          type: string
+          title: Ticker
+        starting_price:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Starting Price
+        price_timestamp:
+          type: string
+          format: date-time
+          title: Price Timestamp
+        return_definition:
+          $ref: '#/components/schemas/ReturnDefinition'
+        forecast_horizon:
+          type: string
+          title: Forecast Horizon
+        benchmark:
+          type: string
+          title: Benchmark
+        expected_return:
+          type: number
+          title: Expected Return
+        lower_estimate:
+          type: number
+          title: Lower Estimate
+        central_estimate:
+          type: number
+          title: Central Estimate
+        upper_estimate:
+          type: number
+          title: Upper Estimate
+        downside_estimate:
+          type: number
+          title: Downside Estimate
+        forecast_uncertainty:
+          type: number
+          title: Forecast Uncertainty
+        probability_positive:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Probability Positive
+        transaction_cost_assumptions:
+          additionalProperties: true
+          type: object
+          title: Transaction Cost Assumptions
+        evidence_ids:
+          items:
+            type: string
+          type: array
+          title: Evidence Ids
+        market_snapshot_id:
+          type: string
+          title: Market Snapshot Id
+        model_version:
+          type: string
+          title: Model Version
+        formula_version:
+          type: string
+          title: Formula Version
+        generated_at:
+          type: string
+          format: date-time
+          title: Generated At
+        calibration_notice:
+          type: string
+          title: Calibration Notice
+        simple_explanation:
+          type: string
+          title: Simple Explanation
+        projected_series:
+          items:
+            $ref: '#/components/schemas/ForecastPoint'
+          type: array
+          title: Projected Series
+        agent_debate:
+          items:
+            $ref: '#/components/schemas/AgentArgumentOut'
+          type: array
+          title: Agent Debate
+      type: object
+      required:
+      - forecast_id
+      - run_scope
+      - instrument_id
+      - ticker
+      - starting_price
+      - price_timestamp
+      - return_definition
+      - forecast_horizon
+      - benchmark
+      - expected_return
+      - lower_estimate
+      - central_estimate
+      - upper_estimate
+      - downside_estimate
+      - forecast_uncertainty
+      - probability_positive
+      - transaction_cost_assumptions
+      - evidence_ids
+      - market_snapshot_id
+      - model_version
+      - formula_version
+      - generated_at
+      - calibration_notice
+      - simple_explanation
+      - projected_series
+      - agent_debate
+      title: ForecastOut
+    ForecastPoint:
+      properties:
+        day_offset:
+          type: integer
+          title: Day Offset
+        date_label:
+          type: string
+          title: Date Label
+        lower_price:
+          type: number
+          title: Lower Price
+        central_price:
+          type: number
+          title: Central Price
+        upper_price:
+          type: number
+          title: Upper Price
+        downside_price:
+          type: number
+          title: Downside Price
+      type: object
+      required:
+      - day_offset
+      - date_label
+      - lower_price
+      - central_price
+      - upper_price
+      - downside_price
+      title: ForecastPoint
+    ForecastRerunRequest:
+      properties:
+        forecast_horizon:
+          type: string
+          pattern: ^(7D|30D|90D)$
+          title: Forecast Horizon
+          default: 30D
+        scenario_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Scenario Id
+        return_definition:
+          $ref: '#/components/schemas/ReturnDefinition'
+          default: TOTAL_RETURN
+      type: object
+      title: ForecastRerunRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+        service:
+          type: string
+          title: Service
+        version:
+          type: string
+          title: Version
+        database_ok:
+          type: boolean
+          title: Database Ok
+        model_version:
+          type: string
+          title: Model Version
+        formula_version:
+          type: string
+          title: Formula Version
+        signals_suspended:
+          type: boolean
+          title: Signals Suspended
+        timestamp_utc:
+          type: string
+          format: date-time
+          title: Timestamp Utc
+      type: object
+      required:
+      - status
+      - service
+      - version
+      - database_ok
+      - model_version
+      - formula_version
+      - signals_suspended
+      - timestamp_utc
+      title: HealthResponse
+    InstrumentOut:
+      properties:
+        instrument_id:
+          type: string
+          title: Instrument Id
+        company_id:
+          type: string
+          title: Company Id
+        exchange:
+          type: string
+          title: Exchange
+        ticker:
+          type: string
+          title: Ticker
+        isin:
+          type: string
+          title: Isin
+        company_name:
+          type: string
+          title: Company Name
+        sector:
+          type: string
+          title: Sector
+        status:
+          type: string
+          title: Status
+        previous_tickers:
+          items:
+            type: string
+          type: array
+          title: Previous Tickers
+        delisted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Delisted At
+      type: object
+      required:
+      - instrument_id
+      - company_id
+      - exchange
+      - ticker
+      - isin
+      - company_name
+      - sector
+      - status
+      title: InstrumentOut
+    JobStatus:
+      type: string
+      enum:
+      - PENDING
+      - RUNNING
+      - COMPLETED
+      - FAILED
+      - TIMED_OUT
+      title: JobStatus
+    MarketDataRecordOut:
+      properties:
+        snapshot_id:
+          type: string
+          title: Snapshot Id
+        instrument_id:
+          type: string
+          title: Instrument Id
+        company_id:
+          type: string
+          title: Company Id
+        exchange:
+          type: string
+          title: Exchange
+        ticker:
+          type: string
+          title: Ticker
+        isin:
+          type: string
+          title: Isin
+        provider:
+          type: string
+          title: Provider
+        source_url:
+          type: string
+          title: Source Url
+        event_time:
+          type: string
+          format: date-time
+          title: Event Time
+        published_at:
+          type: string
+          format: date-time
+          title: Published At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        fetched_at:
+          type: string
+          format: date-time
+          title: Fetched At
+        timestamp_utc:
+          type: string
+          format: date-time
+          title: Timestamp Utc
+        currency:
+          type: string
+          title: Currency
+        raw_price:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Raw Price
+        adjusted_price:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Adjusted Price
+        adjustment_basis:
+          type: string
+          title: Adjustment Basis
+        volume:
+          type: integer
+          minimum: 0.0
+          title: Volume
+        corporate_action_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Corporate Action Id
+        source_version:
+          type: string
+          title: Source Version
+        is_cached_fallback:
+          type: boolean
+          title: Is Cached Fallback
+        market_session_status:
+          $ref: '#/components/schemas/MarketSessionStatus'
+        is_halted:
+          type: boolean
+          title: Is Halted
+        circuit_limit_hit:
+          type: boolean
+          title: Circuit Limit Hit
+        data_freshness_seconds:
+          type: number
+          title: Data Freshness Seconds
+        avg_daily_volume_20d:
+          type: integer
+          title: Avg Daily Volume 20D
+        volatility_annualized:
+          type: number
+          title: Volatility Annualized
+      type: object
+      required:
+      - snapshot_id
+      - instrument_id
+      - company_id
+      - exchange
+      - ticker
+      - isin
+      - provider
+      - source_url
+      - event_time
+      - published_at
+      - updated_at
+      - fetched_at
+      - timestamp_utc
+      - currency
+      - raw_price
+      - adjusted_price
+      - adjustment_basis
+      - volume
+      - source_version
+      - is_cached_fallback
+      - market_session_status
+      - is_halted
+      - circuit_limit_hit
+      - data_freshness_seconds
+      - avg_daily_volume_20d
+      - volatility_annualized
+      title: MarketDataRecordOut
+    MarketSessionStatus:
+      type: string
+      enum:
+      - OPEN
+      - CLOSED
+      - HOLIDAY
+      - PRE_OPEN
+      - HALTED
+      - SUSPENDED
+      title: MarketSessionStatus
+    MarketShockRequest:
+      properties:
+        shock_name:
+          type: string
+          maxLength: 120
+          minLength: 2
+          title: Shock Name
+        price_shock_pct:
+          type: number
+          maximum: 0.6
+          minimum: -0.6
+          title: Price Shock Pct
+        volatility_multiplier:
+          type: number
+          maximum: 4.0
+          minimum: 0.5
+          title: Volatility Multiplier
+          default: 1.25
+        sentiment_delta:
+          type: number
+          maximum: 0.5
+          minimum: -0.5
+          title: Sentiment Delta
+          default: -0.05
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 5
+          title: Description
+      type: object
+      required:
+      - shock_name
+      - price_shock_pct
+      - description
+      title: MarketShockRequest
+    ModelReliabilityResponse:
+      properties:
+        model_version:
+          type: string
+          title: Model Version
+        formula_version:
+          type: string
+          title: Formula Version
+        evaluated_forecasts:
+          type: integer
+          title: Evaluated Forecasts
+        directional_accuracy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Directional Accuracy
+        mean_absolute_error:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Mean Absolute Error
+        interval_coverage_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Interval Coverage Rate
+        benchmark_excess_return:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Benchmark Excess Return
+        drift_score:
+          type: number
+          title: Drift Score
+        is_calibrated:
+          type: boolean
+          title: Is Calibrated
+        signals_suspended:
+          type: boolean
+          title: Signals Suspended
+        suspension_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Suspension Reason
+        evaluated_at:
+          type: string
+          format: date-time
+          title: Evaluated At
+      type: object
+      required:
+      - model_version
+      - formula_version
+      - evaluated_forecasts
+      - directional_accuracy
+      - mean_absolute_error
+      - interval_coverage_rate
+      - benchmark_excess_return
+      - drift_score
+      - is_calibrated
+      - signals_suspended
+      - suspension_reason
+      - evaluated_at
+      title: ModelReliabilityResponse
+    OutcomeEvaluationRequest:
+      properties:
+        forecast_id:
+          type: string
+          title: Forecast Id
+        realized_price:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Realized Price
+        benchmark_return:
+          type: number
+          title: Benchmark Return
+        realized_at:
+          type: string
+          format: date-time
+          title: Realized At
+      type: object
+      required:
+      - forecast_id
+      - realized_price
+      - benchmark_return
+      - realized_at
+      title: OutcomeEvaluationRequest
+    PaperPortfolioOut:
+      properties:
+        portfolio_id:
+          type: string
+          title: Portfolio Id
+        user_id:
+          type: string
+          title: User Id
+        run_scope:
+          $ref: '#/components/schemas/RunScope'
+        scenario_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Scenario Id
+        initial_capital:
+          type: number
+          title: Initial Capital
+        available_cash:
+          type: number
+          title: Available Cash
+        total_equity:
+          type: number
+          title: Total Equity
+        drawdown_pct:
+          type: number
+          title: Drawdown Pct
+        positions:
+          items:
+            $ref: '#/components/schemas/PaperPositionOut'
+          type: array
+          title: Positions
+        paper_trading_disclaimer:
+          type: string
+          title: Paper Trading Disclaimer
+          default: Educational paper trading only. No real money or live exchange
+            execution.
+      type: object
+      required:
+      - portfolio_id
+      - user_id
+      - run_scope
+      - initial_capital
+      - available_cash
+      - total_equity
+      - drawdown_pct
+      - positions
+      title: PaperPortfolioOut
+    PaperPositionOut:
+      properties:
+        instrument_id:
+          type: string
+          title: Instrument Id
+        ticker:
+          type: string
+          title: Ticker
+        sector:
+          type: string
+          title: Sector
+        quantity:
+          type: integer
+          title: Quantity
+        average_price:
+          type: number
+          title: Average Price
+        market_value:
+          type: number
+          title: Market Value
+        unrealized_pnl:
+          type: number
+          title: Unrealized Pnl
+      type: object
+      required:
+      - instrument_id
+      - ticker
+      - sector
+      - quantity
+      - average_price
+      - market_value
+      - unrealized_pnl
+      title: PaperPositionOut
+    PaperTradeOut:
+      properties:
+        trade_id:
+          type: string
+          title: Trade Id
+        portfolio_id:
+          type: string
+          title: Portfolio Id
+        instrument_id:
+          type: string
+          title: Instrument Id
+        ticker:
+          type: string
+          title: Ticker
+        side:
+          $ref: '#/components/schemas/TradeSide'
+        requested_quantity:
+          type: integer
+          title: Requested Quantity
+        executed_quantity:
+          type: integer
+          title: Executed Quantity
+        execution_status:
+          $ref: '#/components/schemas/TradeExecutionStatus'
+        reference_price:
+          type: number
+          title: Reference Price
+        execution_price:
+          type: number
+          title: Execution Price
+        estimated_fees_and_taxes:
+          type: number
+          title: Estimated Fees And Taxes
+        slippage_cost:
+          type: number
+          title: Slippage Cost
+        spread_cost:
+          type: number
+          title: Spread Cost
+        rejection_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rejection Reason
+        execution_assumptions:
+          additionalProperties: true
+          type: object
+          title: Execution Assumptions
+        executed_at:
+          type: string
+          format: date-time
+          title: Executed At
+      type: object
+      required:
+      - trade_id
+      - portfolio_id
+      - instrument_id
+      - ticker
+      - side
+      - requested_quantity
+      - executed_quantity
+      - execution_status
+      - reference_price
+      - execution_price
+      - estimated_fees_and_taxes
+      - slippage_cost
+      - spread_cost
+      - execution_assumptions
+      - executed_at
+      title: PaperTradeOut
+    PaperTradeRequest:
+      properties:
+        portfolio_id:
+          type: string
+          title: Portfolio Id
+        instrument_id:
+          type: string
+          title: Instrument Id
+        side:
+          $ref: '#/components/schemas/TradeSide'
+        quantity:
+          type: integer
+          maximum: 1000000.0
+          exclusiveMinimum: 0.0
+          title: Quantity
+        order_type:
+          type: string
+          pattern: ^(MARKET|LIMIT)$
+          title: Order Type
+          default: MARKET
+        limit_price:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Limit Price
+        signal_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Signal Id
+      type: object
+      required:
+      - portfolio_id
+      - instrument_id
+      - side
+      - quantity
+      title: PaperTradeRequest
+    ReturnDefinition:
+      type: string
+      enum:
+      - PRICE_RETURN
+      - TOTAL_RETURN
+      title: ReturnDefinition
+    RunScope:
+      type: string
+      enum:
+      - BASELINE
+      - SCENARIO
+      title: RunScope
+    ScanCandidateOut:
+      properties:
+        instrument_id:
+          type: string
+          title: Instrument Id
+        ticker:
+          type: string
+          title: Ticker
+        company_name:
+          type: string
+          title: Company Name
+        sector:
+          type: string
+          title: Sector
+        forecast_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Forecast Id
+        expected_net_return:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Expected Net Return
+        downside_estimate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Downside Estimate
+        risk_adjusted_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Risk Adjusted Score
+        excluded:
+          type: boolean
+          title: Excluded
+          default: false
+        exclusion_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Exclusion Reason
+      type: object
+      required:
+      - instrument_id
+      - ticker
+      - company_name
+      - sector
+      title: ScanCandidateOut
+    ScanCoverageOut:
+      properties:
+        scan_id:
+          type: string
+          title: Scan Id
+        total_eligible:
+          type: integer
+          title: Total Eligible
+        scanned_count:
+          type: integer
+          title: Scanned Count
+        analyzed_count:
+          type: integer
+          title: Analyzed Count
+        excluded_count:
+          type: integer
+          title: Excluded Count
+        exclusion_reasons:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Exclusion Reasons
+        data_timestamps:
+          additionalProperties:
+            type: string
+            format: date-time
+          type: object
+          title: Data Timestamps
+        forecast_horizon:
+          type: string
+          title: Forecast Horizon
+        ranking_criteria:
+          type: string
+          title: Ranking Criteria
+        risk_summary:
+          type: string
+          title: Risk Summary
+      type: object
+      required:
+      - scan_id
+      - total_eligible
+      - scanned_count
+      - analyzed_count
+      - excluded_count
+      - exclusion_reasons
+      - data_timestamps
+      - forecast_horizon
+      - ranking_criteria
+      - risk_summary
+      title: ScanCoverageOut
+    ScanOutcomeStatus:
+      type: string
+      enum:
+      - OPPORTUNITY_FOUND
+      - NO_RELIABLE_OPPORTUNITY
+      - FAILED
+      title: ScanOutcomeStatus
+    ScanResultOut:
+      properties:
+        scan_id:
+          type: string
+          title: Scan Id
+        job_id:
+          type: string
+          title: Job Id
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        outcome_status:
+          anyOf:
+          - $ref: '#/components/schemas/ScanOutcomeStatus'
+          - type: 'null'
+        forecast_horizon:
+          type: string
+          title: Forecast Horizon
+        winner:
+          anyOf:
+          - $ref: '#/components/schemas/ScanCandidateOut'
+          - type: 'null'
+        risk_adjusted_alternative:
+          anyOf:
+          - $ref: '#/components/schemas/ScanCandidateOut'
+          - type: 'null'
+        candidates:
+          items:
+            $ref: '#/components/schemas/ScanCandidateOut'
+          type: array
+          title: Candidates
+        coverage:
+          $ref: '#/components/schemas/ScanCoverageOut'
+        started_at:
+          type: string
+          format: date-time
+          title: Started At
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+      type: object
+      required:
+      - scan_id
+      - job_id
+      - status
+      - forecast_horizon
+      - candidates
+      - coverage
+      - started_at
+      title: ScanResultOut
+    ScanStartRequest:
+      properties:
+        forecast_horizon:
+          type: string
+          pattern: ^(7D|30D|90D)$
+          title: Forecast Horizon
+          default: 30D
+        universe_filter:
+          type: string
+          maxLength: 64
+          title: Universe Filter
+          default: ALL
+      type: object
+      title: ScanStartRequest
+    ScenarioCreateRequest:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 2
+          title: Name
+        baseline_forecast_id:
+          type: string
+          title: Baseline Forecast Id
+        included_claim_ids:
+          items:
+            type: string
+          type: array
+          title: Included Claim Ids
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - name
+      - baseline_forecast_id
+      title: ScenarioCreateRequest
+    ScenarioOut:
+      properties:
+        scenario_id:
+          type: string
+          title: Scenario Id
+        user_id:
+          type: string
+          title: User Id
+        name:
+          type: string
+          title: Name
+        status:
+          $ref: '#/components/schemas/ScenarioStatus'
+        baseline_forecast_id:
+          type: string
+          title: Baseline Forecast Id
+        baseline_snapshot_id:
+          type: string
+          title: Baseline Snapshot Id
+        included_claim_ids:
+          items:
+            type: string
+          type: array
+          title: Included Claim Ids
+        latest_scenario_forecast_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Latest Scenario Forecast Id
+        shocks_applied:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Shocks Applied
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - scenario_id
+      - user_id
+      - name
+      - status
+      - baseline_forecast_id
+      - baseline_snapshot_id
+      - included_claim_ids
+      - created_at
+      - updated_at
+      title: ScenarioOut
+    ScenarioStatus:
+      type: string
+      enum:
+      - ACTIVE
+      - INVALIDATED
+      title: ScenarioStatus
+    ScenarioWithdrawRequest:
+      properties:
+        claim_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Claim Id
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: ScenarioWithdrawRequest
+    SecurityStatus:
+      type: string
+      enum:
+      - CLEAN
+      - INJECTION_DETECTED
+      - QUARANTINED
+      - BLOCKED
+      title: SecurityStatus
+    SignalOut:
+      properties:
+        signal_id:
+          type: string
+          title: Signal Id
+        instrument_id:
+          type: string
+          title: Instrument Id
+        ticker:
+          type: string
+          title: Ticker
+        forecast_id:
+          type: string
+          title: Forecast Id
+        run_scope:
+          $ref: '#/components/schemas/RunScope'
+        scenario_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Scenario Id
+        state:
+          $ref: '#/components/schemas/SignalState'
+        entry_conditions:
+          type: string
+          title: Entry Conditions
+        eligible_entry_min:
+          type: number
+          title: Eligible Entry Min
+        eligible_entry_max:
+          type: number
+          title: Eligible Entry Max
+        profit_target:
+          type: number
+          title: Profit Target
+        risk_threshold:
+          type: number
+          title: Risk Threshold
+        thesis_invalidation:
+          type: string
+          title: Thesis Invalidation
+        forecast_expiry:
+          type: string
+          format: date-time
+          title: Forecast Expiry
+        estimated_quantity:
+          type: integer
+          title: Estimated Quantity
+        estimated_gross_return:
+          type: number
+          title: Estimated Gross Return
+        estimated_net_return:
+          type: number
+          title: Estimated Net Return
+        recheck_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recheck Reason
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - signal_id
+      - instrument_id
+      - ticker
+      - forecast_id
+      - run_scope
+      - state
+      - entry_conditions
+      - eligible_entry_min
+      - eligible_entry_max
+      - profit_target
+      - risk_threshold
+      - thesis_invalidation
+      - forecast_expiry
+      - estimated_quantity
+      - estimated_gross_return
+      - estimated_net_return
+      - updated_at
+      title: SignalOut
+    SignalState:
+      type: string
+      enum:
+      - NO_SIGNAL
+      - WATCH
+      - BUY_CONDITION_MET
+      - HOLD
+      - EXIT_CONDITION_MET
+      - CLOSED
+      - EXPIRED
+      - RECHECK_REQUIRED
+      - WAIT
+      title: SignalState
+    SignalTransitionRequest:
+      properties:
+        target_state:
+          $ref: '#/components/schemas/SignalState'
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - target_state
+      - reason
+      title: SignalTransitionRequest
+    TradeExecutionStatus:
+      type: string
+      enum:
+      - FILLED
+      - PARTIAL_FILL
+      - REJECTED
+      title: TradeExecutionStatus
+    TradeSide:
+      type: string
+      enum:
+      - BUY
+      - SELL
+      title: TradeSide
+    UserDecisionAction:
+      type: string
+      enum:
+      - RECHECK_LATER
+      - CONFIRM_ASSUMPTION
+      - USE_HYPOTHETICALLY
+      - IGNORE
+      title: UserDecisionAction
+    UserDecisionRequest:
+      properties:
+        action:
+          $ref: '#/components/schemas/UserDecisionAction'
+        user_confidence:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: User Confidence
+        rationale:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Rationale
+      type: object
+      required:
+      - action
+      - user_confidence
+      title: UserDecisionRequest
+    UserDecisionResponse:
+      properties:
+        decision_id:
+          type: string
+          title: Decision Id
+        claim_id:
+          type: string
+          title: Claim Id
+        action:
+          $ref: '#/components/schemas/UserDecisionAction'
+        factual_status:
+          $ref: '#/components/schemas/FactualStatus'
+        evidence_confidence:
+          type: number
+          title: Evidence Confidence
+        user_confidence:
+          type: number
+          title: User Confidence
+        baseline_excluded:
+          type: boolean
+          title: Baseline Excluded
+          default: true
+        confidentiality_warning:
+          type: string
+          title: Confidentiality Warning
+        decided_at:
+          type: string
+          format: date-time
+          title: Decided At
+      type: object
+      required:
+      - decision_id
+      - claim_id
+      - action
+      - factual_status
+      - evidence_confidence
+      - user_confidence
+      - confidentiality_warning
+      - decided_at
+      title: UserDecisionResponse
+    UserLoginRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 5
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+      type: object
+      required:
+      - email
+      - password
+      title: UserLoginRequest
+    UserPublic:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        email:
+          type: string
+          title: Email
+        full_name:
+          type: string
+          title: Full Name
+        is_active:
+          type: boolean
+          title: Is Active
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - user_id
+      - email
+      - full_name
+      - is_active
+      - created_at
+      title: UserPublic
+    UserRegisterRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 5
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+        full_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Full Name
+      type: object
+      required:
+      - email
+      - password
+      - full_name
+      title: UserRegisterRequest
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+servers:
+- url: http://localhost:8000
+  description: Local Development Server
